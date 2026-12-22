@@ -15,6 +15,9 @@ env:
 jobs:
   build:
     strategy:
+      # Without this, one flaky macOS runner cancels the Windows and Linux
+      # builds that were already green. Let each target stand on its own.
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
@@ -32,7 +35,11 @@ jobs:
             artifact-name: linux
             artifact-file: luducard
             tar: true
-          - os: macos-14
+          # macos-14 was retired: GitHub answers that job with "The
+          # configuration 'macos-14-arm64-us-default' is not supported" and
+          # cancels it before a single step runs. macos-15 is the current
+          # Apple-silicon image.
+          - os: macos-15
             rust-target: aarch64-apple-darwin
             artifact-name: mac
             artifact-file: luducard
@@ -76,6 +83,7 @@ jobs:
 
   test:
     strategy:
+      fail-fast: false
       matrix:
         os:
           - windows-latest
@@ -104,6 +112,7 @@ jobs:
 
   lint:
     strategy:
+      fail-fast: false
       matrix:
         os:
           - windows-latest
