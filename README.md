@@ -114,7 +114,7 @@ No hunting through forums or emailing files to a friend.
   it was made on, so others can find one that matches their machine.
 - **Potato mode.** Ultra-low configs that kill shadows and chase frames on old
   hardware.
-- **Voted and moderated.** Upvotes and downvotes measure the gain; three reports
+- **Voted and moderated.** Upvotes and downvotes measure the gain, and three reports
   hide a preset automatically.
 
 <details>
