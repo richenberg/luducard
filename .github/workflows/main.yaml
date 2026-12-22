@@ -35,11 +35,16 @@ jobs:
             artifact-name: linux
             artifact-file: luducard
             tar: true
-          # macos-14 was retired: GitHub answers that job with "The
-          # configuration 'macos-14-arm64-us-default' is not supported" and
-          # cancels it before a single step runs. macos-15 is the current
-          # Apple-silicon image.
-          - os: macos-15
+          # Not a pinned image. macos-14 was retired under this job and
+          # GitHub answered it with "The configuration
+          # 'macos-14-arm64-us-default' is not supported", cancelling it
+          # before a single step ran, for a month, silently. A pinned macOS
+          # label goes stale and takes the job with it. macos-latest also
+          # happens to be the only arm64 label that has been given a runner
+          # today: arm64 capacity is tight and GitHub says so in a job
+          # annotation, so this job may still be cancelled while waiting.
+          # When that happens, re-run it; nothing in the repository is wrong.
+          - os: macos-latest
             rust-target: aarch64-apple-darwin
             artifact-name: mac
             artifact-file: luducard
