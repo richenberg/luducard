@@ -93,7 +93,17 @@ jobs:
         os:
           - windows-latest
           - ubuntu-latest
-          - macos-latest
+          # Intel on purpose, unlike the build job above. arm64 macOS
+          # capacity is scarce enough that when this job also asked for
+          # macos-latest, the two competed: the build got a machine in five
+          # minutes and this one waited fifteen and was cancelled without
+          # running a step. Nothing in `cargo test` cares about the
+          # architecture, so the test job gives up its claim on arm64 and
+          # leaves the one job that genuinely needs it alone in the queue.
+          # This is a pinned label and will go stale like macos-14 did;
+          # GitHub has announced Intel macOS runners through 2027. When it
+          # starts failing to start, move it, don't debug it.
+          - macos-15-intel
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
