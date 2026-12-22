@@ -21,7 +21,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: 'macos-latest'
+          # Intel on purpose. This job builds a universal binary, so one of the
+          # two architectures is cross-compiled whichever host it runs on and
+          # the artifact is byte-for-byte the same either way. Asking for an
+          # arm64 host therefore buys nothing and costs the queue: arm64 macOS
+          # capacity is scarce enough that the Main workflow's build job sat
+          # through three 15-minute waits in a row, cancelled without running a
+          # step, before it got a machine on the fourth try. A release that
+          # fails that way fails at the worst possible moment.
+          # This is a pinned label and will go stale like macos-14 did; GitHub
+          # has announced Intel macOS runners through 2027. When it stops
+          # starting, move it, don't debug it -- and keep the targets condition
+          # below in step with whatever label lands here.
+          - platform: 'macos-15-intel'
             args: '--target universal-apple-darwin'
           - platform: 'ubuntu-22.04'
             args: ''
@@ -46,7 +58,11 @@ jobs:
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          # Matches any macOS label rather than one image name: the universal
+          # build needs both targets installed, and pinning this to a single
+          # label means renaming the image above silently empties the list and
+          # breaks the build -- on a tag push, where nobody is watching.
+          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: install dependencies (ubuntu only)
         if: matrix.platform == 'ubuntu-22.04'

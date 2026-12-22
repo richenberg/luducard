@@ -8,6 +8,17 @@ This project is a new application based on the core of Ludosavi. The change hist
 
 Nothing yet.
 
+## [0.2.5] - 2026-12-22
+### Added
+- **The Checkpoint Limit Is Visible Before You Upload**: The Share Checkpoint dialog now says how many of the five cloud checkpoints are in use, and turns amber at the limit. The cap itself is not new, but until now the only way to learn about it was to hit it.
+
+### Fixed
+- **A Refused Upload No Longer Costs an Upload**: Publishing at the five-checkpoint limit compressed the save and uploaded it to the cloud before the database rejected the row, so the wait was spent and an orphan file was left behind that nothing referenced. The limit is now checked before any of that work starts.
+- **The Full-Repository Message Reached Everyone in Portuguese**: When the community repository hit its total storage limit, the database's own Portuguese exception text was shown verbatim, in every language. The per-user limit had been translated; its companion had not. It now reads in all five languages, as does the message confirming a checkpoint was shared, which was hard-coded Portuguese on the success path.
+
+### Changed
+- **The macOS Release Builds on Intel**: The release workflow asked for an arm64 runner to produce a universal binary, which cross-compiles one architecture either way and so gets the same artifact from either host. The arm64 queue is scarce enough that the test workflow sat through three fifteen-minute waits before a machine appeared, and a release that fails that way fails on a tag push, where nobody is watching. The toolchain targets now key on any macOS label rather than one image name, so renaming the image cannot silently empty the list.
+
 ## [0.2.4] - 2026-11-24
 ### Added
 - **Choose Where Backups Go**: On a fresh install, Luducard asks where to keep backups before anything else, suggesting `Documents\Luducard Backups` (or `luducard-backups` next to the app in portable mode). New installs no longer default to Ludusavi's `ludusavi-backup` folder in the user's home. Existing installs keep their folder and are not asked.

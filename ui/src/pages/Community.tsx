@@ -34,6 +34,12 @@ const isTauri =
   typeof window !== "undefined" &&
   (window as any).__TAURI_INTERNALS__ !== undefined
 
+// Kept in step with check_user_save_quota() in supabase/schema.sql, which
+// rejects the sixth insert for a user_uuid. The number lives in two places
+// because the database must enforce it and the app must be able to say so
+// before spending a compression and an upload on a row that will bounce.
+const MAX_USER_CHECKPOINTS = 5
+
 interface TagInfo {
   name: string
   description: string
@@ -127,6 +133,11 @@ export default function Community() {
   const [authorName, setAuthorName] = useState("")
   const [uploading, setUploading] = useState(false)
   const [selectedUploadTags, setSelectedUploadTags] = useState<string[]>([])
+
+  // The page already holds every row of public_saves, so the user's own count
+  // is a filter rather than another round trip.
+  const myCheckpointCount = checkpoints.filter(c => c.userUuid === clientUuid).length
+  const atCheckpointLimit = Boolean(clientUuid) && myCheckpointCount >= MAX_USER_CHECKPOINTS
 
   // Modal Detail State
   const [selectedDetailCheckpoint, setSelectedDetailCheckpoint] = useState<CommunityCheckpoint | null>(null)
@@ -368,6 +379,15 @@ export default function Community() {
       return
     }
 
+    // Stop here rather than at the database. The insert below is the last step
+    // of the publish: by the time the trigger rejects it, the save has already
+    // been compressed and uploaded to R2, which costs the user the wait and
+    // leaves an orphan object behind that nothing will ever reference.
+    if (atCheckpointLimit) {
+      toast.error(t("luducard-error-checkpoint-cloud-limit", "You have already reached the limit of 5 active checkpoints in the cloud."))
+      return
+    }
+
     setUploading(true)
     const selectedGame = games.find(g => g.id === selectedGameId)
     if (!selectedGame) return
@@ -450,10 +470,16 @@ export default function Community() {
         if (errText.includes("enforce_user_save_quota_trigger")) {
           throw new Error(t("luducard-error-checkpoint-cloud-limit", "You have already reached the limit of 5 active checkpoints in the cloud."))
         }
+        // The companion trigger, which had no branch here: its rejection fell
+        // through to the generic message below and reached the user as a raw
+        // Portuguese database exception, in every language.
+        if (errText.includes("enforce_global_storage_quota_trigger")) {
+          throw new Error(t("luducard-error-hub-storage-full", "The community repository has reached its total storage limit. Try again later."))
+        }
         throw new Error(`${t("luducard-error-register-checkpoint-failed", "Failed to register checkpoint in the database")}: ${errText}`)
       }
 
-      toast.success("Checkpoint compartilhado na comunidade com sucesso!", { id: toastId })
+      toast.success(t("luducard-toast-checkpoint-shared", "Checkpoint shared with the community."), { id: toastId })
       setIsShareModalOpen(false)
 
       setSelectedGameId("")
@@ -745,6 +771,15 @@ export default function Community() {
               <div>
                 <CardTitle className="text-base">{t("luducard-share-checkpoint-modal", "Share Checkpoint")}</CardTitle>
                 <CardDescription className="text-xs">{t("luducard-publish-progress-desc", "Publish your progress file to the community.")}</CardDescription>
+                {/* The cap is the free tier's, not a punishment, so it is shown
+                    before the upload rather than explained after a refusal. */}
+                <p className={cn("mt-1 text-xs", atCheckpointLimit ? "text-amber-400" : "text-muted-foreground")}>
+                  {t("luducard-hub-quota-used", "{ $used } of { $max } checkpoints used", {
+                    used: myCheckpointCount,
+                    max: MAX_USER_CHECKPOINTS,
+                  })}
+                  {atCheckpointLimit && ` - ${t("luducard-hub-quota-full-hint", "delete one to publish another.")}`}
+                </p>
               </div>
               <Button
                 variant="ghost"
